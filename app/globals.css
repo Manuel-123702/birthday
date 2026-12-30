@@ -244,13 +244,20 @@ p {
 .music-drawer.is-docked-mini {
   position: fixed;
   top: auto;
-  bottom: 0.5rem;
-  right: 0.75rem;
-  width: 234px;
-  padding: 0.35rem;
-  opacity: 0.99;
-  transform: translateY(calc(100% + 1rem));
+  bottom: 0.65rem;
+  right: 0.65rem;
+  width: 224px;
+  padding: 0.25rem;
+  opacity: 0.04;
   pointer-events: none;
+  transform: none;
+}
+
+.music-drawer.is-docked-mini .music-drawer-head,
+.music-drawer.is-docked-mini .music-popover-volume,
+.music-drawer.is-docked-mini .music-popover-note,
+.music-drawer.is-docked-mini .music-popover-actions {
+  display: none;
 }
 
 .music-drawer-head {
@@ -3327,5 +3334,441 @@ dialog:modal {
 
   .lightbox-next {
     right: 0.25rem;
+  }
+}
+
+
+/* =========================================================
+   MIDNIGHT SURPRISE HERO & AMINATOU PORTRAIT GALLERY
+   ========================================================= */
+.midnight-surprise-banner {
+  margin-top: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.midnight-badge {
+  display: inline-block;
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #fae5aa, #f8c6d8);
+  color: #2c1e26;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 10px 26px rgba(24, 10, 20, 0.28);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-portrait-animate {
+    animation: revealFade 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.hero-mini-portraits {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 22rem;
+}
+
+.hero-mini-thumb {
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-mini-thumb.is-active {
+  transform: scale(1.16);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 14px rgba(250, 229, 170, 0.8);
+}
+
+.hero-mini-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* =========================================================
+   CAPCUT-STYLE ANIMATED GALLERY REEL
+   ========================================================= */
+.capcut-reel-shell {
+  max-width: 46rem;
+  margin: 0 auto 2.5rem;
+  padding: 0.75rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, #106c5c, #8c375e);
+  border: 2px solid rgba(250, 229, 170, 0.75);
+  box-shadow: 0 26px 65px rgba(133, 47, 83, 0.25);
+}
+
+.capcut-progress-row {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+
+.capcut-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.capcut-bar.is-done {
+  background: var(--gold-light);
+}
+
+.capcut-bar.is-active::after,
+.capcut-bar.is-paused::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--gold-light);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .capcut-bar.is-active::after {
+    animation: reelProgress 3.8s linear forwards;
+  }
+}
+
+.capcut-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(23rem, 58vw, 34rem);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  background: #0d473e;
+}
+
+.capcut-bg-blur {
+  position: absolute;
+  inset: -1.5rem;
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) brightness(0.62);
+  transform: scale(1.12);
+}
+
+.capcut-slide {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+}
+
+.capcut-slide img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0.9rem;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-zoom-in {
+    animation: ccZoomIn 3.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cc-slide-left {
+    animation: ccSlideLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cc-pan-up {
+    animation: ccPanUp 3.8s ease-out both;
+  }
+  .cc-flash-glow {
+    animation: ccFlashGlow 0.9s ease-out both;
+  }
+}
+
+.capcut-overlay-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.85rem;
+  pointer-events: none;
+}
+
+.capcut-top-pills,
+.capcut-bottom-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.capcut-top-pills > *,
+.capcut-bottom-caption > * {
+  pointer-events: auto;
+}
+
+.capcut-live-pill {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(15, 118, 101, 0.88);
+  border: 1px solid rgba(250, 229, 170, 0.65);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.capcut-btn-group {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.capcut-ctrl-btn {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(24, 14, 22, 0.58);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.capcut-bottom-caption {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.95rem;
+  background: rgba(14, 42, 37, 0.72);
+  border: 1px solid rgba(250, 229, 170, 0.4);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+}
+
+.capcut-caption-text {
+  text-align: center;
+  flex: 1;
+}
+
+.capcut-caption-text h3 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--gold-light);
+}
+
+.capcut-caption-text p {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: #fff6fa;
+}
+
+.capcut-arrow {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 1.35rem;
+  display: grid;
+  place-items: center;
+}
+
+.gallery-unified-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  gap: 1.1rem;
+}
+
+.photo-card.is-reel-current {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(230, 103, 150, 0.28), var(--shadow-soft);
+}
+
+@keyframes reelProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ccZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes ccSlideLeft {
+  from {
+    opacity: 0;
+    transform: translateX(48px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ccPanUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(1.02);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+@keyframes ccFlashGlow {
+  0% {
+    opacity: 0;
+    filter: brightness(1.6) saturate(1.3);
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+    transform: scale(1);
+  }
+}
+
+/* =========================================================
+   NUMERAL "23" CANDLES, BREATH METER & ACCLAMATION
+   ========================================================= */
+.numeral-candles {
+  top: 15.5%;
+  gap: 0.9rem;
+}
+
+.numeral-candle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.8rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.numeral-candle::before {
+  content: "";
+  position: absolute;
+  inset: -1.4rem -0.5rem -0.4rem;
+}
+
+.numeral-candle .wick {
+  top: -0.25rem;
+}
+
+.numeral-candle .flame-wrap {
+  top: -1.75rem;
+}
+
+.numeral-digit {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 3.25rem;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(160deg, #fff5c8 0%, #f497b8 50%, #d89b32 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(145, 58, 92, 0.55))
+    drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28));
+  transition: transform 0.25s ease;
+}
+
+.numeral-candle:hover:not(:disabled) .numeral-digit {
+  transform: scale(1.08);
+}
+
+.numeral-candle.blown .flame-outer,
+.numeral-candle.blown .flame-inner {
+  opacity: 0;
+  transform: scale(0.2) translateY(-0.8rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .numeral-candle.is-lit .flame-outer {
+    animation: flicker 1.1s ease-in-out infinite alternate;
+  }
+  .numeral-candle.blown .smoke {
+    animation: smokeRise 1.2s ease-out forwards;
+  }
+}
+
+.breath-meter-wrap {
+  max-width: 18rem;
+  margin: 0.85rem auto 0;
+}
+
+.breath-meter-bar {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: rgba(15, 118, 101, 0.16);
+  overflow: hidden;
+  border: 1px solid rgba(230, 103, 150, 0.4);
+}
+
+.breath-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--emerald), var(--rose));
+  transition: width 0.08s linear;
+}
+
+.acclamation-box {
+  max-width: 34rem;
+  margin: 1.5rem auto 0;
+  padding: 1.35rem 1.5rem;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  border: 2px solid var(--gold);
+  box-shadow: 0 18px 46px rgba(184, 61, 107, 0.2);
+}
+
+.acclamation-box h3 {
+  margin: 0.45rem 0 0.2rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.5rem;
+  color: var(--emerald-deep);
+}
+
+@media (max-width: 1080px) {
+  .midnight-surprise-banner {
+    align-items: center;
   }
 }

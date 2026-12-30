@@ -50,7 +50,9 @@ export default function MagicalIntro({
   const handleOpenSurprise = () => {
     if (doorsOpening) return;
     setDoorsOpening(true);
+    // Synchronous call inside click gesture so mobile browsers unlock audio immediately
     onStartSurprise();
+
     triggerCelebrationBurst({
       originX: 0.5,
       originY: 0.45,
@@ -64,7 +66,6 @@ export default function MagicalIntro({
       count: 65,
     });
 
-    // Give 2.4s so the big portal doors swing open smoothly and display the inner party hall
     const t1 = window.setTimeout(() => {
       setScene(1);
     }, 2400);
@@ -72,7 +73,7 @@ export default function MagicalIntro({
     const t2 = window.setTimeout(() => {
       setScene(2);
       setMemoryStep(0);
-    }, 6600);
+    }, 6400);
 
     const t3 = window.setTimeout(() => {
       setMemoryStep(1);
@@ -82,7 +83,7 @@ export default function MagicalIntro({
         kind: "hearts",
         count: 26,
       });
-    }, 9800);
+    }, 9400);
 
     const t4 = window.setTimeout(() => {
       setScene(3);
@@ -98,65 +99,21 @@ export default function MagicalIntro({
         kind: "confetti",
         count: 80,
       });
-    }, 13200);
+    }, 12600);
 
     const t5 = window.setTimeout(() => {
       finishIntro();
-    }, 18000);
+    }, 16800);
 
     timersRef.current = [t1, t2, t3, t4, t5];
   };
 
-  const handleNextScene = () => {
-    clearTimers();
-    if (scene === 1) {
-      setScene(2);
-      setMemoryStep(0);
-      const tA = window.setTimeout(() => setMemoryStep(1), 2900);
-      const tB = window.setTimeout(() => {
-        setScene(3);
-        triggerCelebrationBurst({
-          originX: 0.5,
-          originY: 0.42,
-          kind: "fireworks",
-          count: 85,
-        });
-      }, 6100);
-      const tC = window.setTimeout(() => finishIntro(), 10700);
-      timersRef.current = [tA, tB, tC];
-    } else if (scene === 2) {
-      if (memoryStep === 0) {
-        setMemoryStep(1);
-        const tB = window.setTimeout(() => {
-          setScene(3);
-          triggerCelebrationBurst({
-            originX: 0.5,
-            originY: 0.42,
-            kind: "fireworks",
-            count: 85,
-          });
-        }, 3200);
-        const tC = window.setTimeout(() => finishIntro(), 7800);
-        timersRef.current = [tB, tC];
-      } else {
-        setScene(3);
-        triggerCelebrationBurst({
-          originX: 0.5,
-          originY: 0.42,
-          kind: "fireworks",
-          count: 85,
-        });
-        const tC = window.setTimeout(() => finishIntro(), 4500);
-        timersRef.current = [tC];
-      }
-    } else if (scene === 3) {
-      finishIntro();
-    }
-  };
-
-  const portraitPhoto = GALLERY_PHOTOS[2];
-  const groupPhoto1 = GALLERY_PHOTOS[0];
-  const groupPhoto2 = GALLERY_PHOTOS[1];
+  const portraitPhoto =
+    GALLERY_PHOTOS.find((p) => p.id === "portrait-01") ?? GALLERY_PHOTOS[0];
+  const groupPhoto1 =
+    GALLERY_PHOTOS.find((p) => p.id === "groupe-01") ?? GALLERY_PHOTOS[1];
+  const groupPhoto2 =
+    GALLERY_PHOTOS.find((p) => p.id === "groupe-03") ?? GALLERY_PHOTOS[2];
 
   return (
     <section
@@ -315,8 +272,8 @@ export default function MagicalIntro({
         </div>
       )}
 
-      <div className="intro-controls">
-        {scene > 0 && (
+      {scene > 0 && (
+        <div className="intro-controls">
           <div className="intro-progress" aria-label="Progression de l'introduction">
             {[1, 2, 3].map((step) => (
               <span
@@ -325,20 +282,8 @@ export default function MagicalIntro({
               />
             ))}
           </div>
-        )}
-
-        {scene > 0 && (
-          <div className="intro-actions">
-            <button
-              type="button"
-              className="intro-secondary-btn"
-              onClick={handleNextScene}
-            >
-              {scene === 3 ? "Entrer dans la fête →" : "Suivant →"}
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="intro-foot">AVEC TOUTE MON AMITIÉ · TON BESTO</div>
     </section>

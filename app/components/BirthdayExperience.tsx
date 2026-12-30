@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GALLERY_PHOTOS } from "../data/celebration";
+import { PORTRAIT_ONLY_PHOTOS } from "../data/celebration";
 import BirthdayCake from "./BirthdayCake";
 import BirthdayCelebrationSection from "./BirthdayCelebrationSection";
 import CelebrationCanvas, {
@@ -48,7 +48,12 @@ export default function BirthdayExperience({
   const [introDone, setIntroDone] = useState(false);
   const [introKey, setIntroKey] = useState(0);
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
+  const [previewSurprise, setPreviewSurprise] = useState(false);
+  const [heroPortraitIdx, setHeroPortraitIdx] = useState(0);
   const musicRef = useRef<MusicPlayerHandle>(null);
+  const arrivalFiredRef = useRef(false);
+
+  const surpriseActive = Boolean(countdown?.arrived || previewSurprise);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
@@ -65,8 +70,41 @@ export default function BirthdayExperience({
     return () => window.clearInterval(timer);
   }, []);
 
+  // Trigger celebratory firework explosions & rotate Aminatou's portraits when Dec 31 arrives (or previewed)
+  useEffect(() => {
+    if (!introDone || !surpriseActive) return;
+
+    if (!arrivalFiredRef.current) {
+      arrivalFiredRef.current = true;
+      const fireSalvo = () => {
+        triggerCelebrationBurst({
+          originX: 0.22 + Math.random() * 0.56,
+          originY: 0.25 + Math.random() * 0.25,
+          kind: "fireworks",
+          count: 85,
+        });
+        triggerCelebrationBurst({
+          originX: 0.25 + Math.random() * 0.5,
+          originY: 0.35,
+          kind: "confetti",
+          count: 65,
+        });
+      };
+      fireSalvo();
+      window.setTimeout(fireSalvo, 650);
+      window.setTimeout(fireSalvo, 1400);
+    }
+
+    const portraitTimer = window.setInterval(() => {
+      setHeroPortraitIdx((prev) => (prev + 1) % PORTRAIT_ONLY_PHOTOS.length);
+    }, 2800);
+
+    return () => window.clearInterval(portraitTimer);
+  }, [introDone, surpriseActive]);
+
   const handleStartSurprise = () => {
-    void musicRef.current?.startPlayback();
+    // Synchronous call inside user tap so mobile browsers allow immediate audio playback
+    musicRef.current?.startPlayback();
   };
 
   const handleIntroComplete = () => {
@@ -94,6 +132,16 @@ export default function BirthdayExperience({
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  const triggerPreviewExplosions = () => {
+    setPreviewSurprise((prev) => {
+      const next = !prev;
+      if (next) {
+        arrivalFiredRef.current = false;
+      }
+      return next;
+    });
+  };
+
   const countdownCells = countdown
     ? [
         { label: "JOURS", value: countdown.days },
@@ -108,7 +156,9 @@ export default function BirthdayExperience({
         { label: "SEC", value: 0 },
       ];
 
-  const heroPortrait = GALLERY_PHOTOS[3]; // aminatou-portrait-02.jpg
+  const activePortrait =
+    PORTRAIT_ONLY_PHOTOS[heroPortraitIdx % PORTRAIT_ONLY_PHOTOS.length] ??
+    PORTRAIT_ONLY_PHOTOS[0];
 
   return (
     <main className="site-shell">
@@ -132,7 +182,10 @@ export default function BirthdayExperience({
         <div className="main-experience">
           <Navigation />
 
-          <section className="hero" id="accueil">
+          <section
+            className={`hero ${surpriseActive ? "hero-midnight-surprise" : ""}`}
+            id="accueil"
+          >
             <div
               className="hero-portal-backdrop"
               style={{ backgroundImage: "url('/images/birthday-portal.jpg')" }}
@@ -148,7 +201,11 @@ export default function BirthdayExperience({
 
             <div className="hero-grid">
               <div className="hero-copy">
-                <p className="eyebrow">LE 31 DÉCEMBRE 2026 · ÉDITION SPÉCIALE</p>
+                <p className="eyebrow">
+                  {surpriseActive
+                    ? "🎆 31 DÉCEMBRE 2026 · JOYEUX 23e ANNIVERSAIRE !"
+                    : "LE 31 DÉCEMBRE 2026 · ÉDITION SPÉCIALE"}
+                </p>
                 <p className="hero-pretitle">Joyeux anniversaire,</p>
                 <h1>
                   Aminatou <em>Cheou</em>
@@ -157,29 +214,55 @@ export default function BirthdayExperience({
                   ✿ ✧ ✿
                 </div>
                 <p className="hero-message">
-                  Une personne rare. Un sourire précieux.
-                  <br />
-                  Une BESTA qu&apos;on célèbre avec tout le cœur.
+                  {surpriseActive
+                    ? "Le grand jour est là ! 23 ans de lumière, de grâce et de sourires inoubliables. Profite de chaque explosion de joie !"
+                    : "Une personne rare. Un sourire précieux. Une BESTA qu'on célèbre avec tout le cœur."}
                 </p>
 
-                <div className="countdown-wrap">
-                  <p className="countdown-kicker">
-                    {countdown?.arrived
-                      ? "🎉 C'EST TON GRAND JOUR !"
-                      : "COMPTE À REBOURS DU 31 DÉCEMBRE 2026"}
-                  </p>
-                  <div
-                    className="countdown"
-                    aria-label="Compte à rebours de l'anniversaire"
-                  >
-                    {countdownCells.map((cell) => (
-                      <div className="time-card" key={cell.label}>
-                        <strong>{String(cell.value).padStart(2, "0")}</strong>
-                        <small>{cell.label}</small>
-                      </div>
-                    ))}
+                {!surpriseActive ? (
+                  <div className="countdown-wrap">
+                    <p className="countdown-kicker">
+                      COMPTE À REBOURS DU 31 DÉCEMBRE 2026
+                    </p>
+                    <div
+                      className="countdown"
+                      aria-label="Compte à rebours de l'anniversaire"
+                    >
+                      {countdownCells.map((cell) => (
+                        <div className="time-card" key={cell.label}>
+                          <strong>{String(cell.value).padStart(2, "0")}</strong>
+                          <small>{cell.label}</small>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="midnight-surprise-banner" role="status">
+                    <span className="midnight-badge">
+                      🎉 SURPRISE DU 31 DÉCEMBRE DÉBLOQUÉE · 23 ANS 🎂
+                    </span>
+                    <button
+                      type="button"
+                      className="secondary-hero"
+                      onClick={() => {
+                        triggerCelebrationBurst({
+                          originX: 0.3,
+                          originY: 0.35,
+                          kind: "fireworks",
+                          count: 90,
+                        });
+                        triggerCelebrationBurst({
+                          originX: 0.7,
+                          originY: 0.35,
+                          kind: "confetti",
+                          count: 80,
+                        });
+                      }}
+                    >
+                      Encore des feux d&apos;artifice ! 🎆
+                    </button>
+                  </div>
+                )}
 
                 <div className="hero-actions">
                   <a className="primary hero-btn" href="#souvenirs">
@@ -188,6 +271,17 @@ export default function BirthdayExperience({
                   <a className="secondary-hero hero-btn" href="#lettre">
                     Écouter la lettre parlée 🎙️
                   </a>
+                  {!countdown?.arrived && (
+                    <button
+                      type="button"
+                      className="ghost-dark hero-btn"
+                      onClick={triggerPreviewExplosions}
+                    >
+                      {previewSurprise
+                        ? "Revenir au compte à rebours"
+                        : "Aperçu surprise de minuit 🎆"}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -195,12 +289,40 @@ export default function BirthdayExperience({
                 <div className="hero-portrait-halo" aria-hidden="true" />
                 <div className="hero-portrait-frame">
                   <img
-                    src={heroPortrait.src}
-                    alt={heroPortrait.alt}
-                    style={{ objectPosition: heroPortrait.objectPosition }}
+                    key={activePortrait.id}
+                    src={activePortrait.src}
+                    alt={activePortrait.alt}
+                    className={surpriseActive ? "hero-portrait-animate" : ""}
+                    style={{ objectPosition: activePortrait.objectPosition }}
                   />
                 </div>
-                <span className="hero-crown-pill">👑 La reine du 31 déc.</span>
+                <span className="hero-crown-pill">
+                  {surpriseActive
+                    ? `👑 ${activePortrait.caption} (${heroPortraitIdx + 1}/${PORTRAIT_ONLY_PHOTOS.length})`
+                    : "👑 La reine du 31 déc."}
+                </span>
+
+                {surpriseActive && (
+                  <div className="hero-mini-portraits" aria-label="Galerie portraits d'Aminatou">
+                    {PORTRAIT_ONLY_PHOTOS.map((p, idx) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`hero-mini-thumb ${
+                          idx === heroPortraitIdx ? "is-active" : ""
+                        }`}
+                        onClick={() => setHeroPortraitIdx(idx)}
+                        aria-label={`Afficher : ${p.caption}`}
+                      >
+                        <img
+                          src={p.src}
+                          alt={p.alt}
+                          style={{ objectPosition: p.objectPosition }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -227,7 +349,7 @@ export default function BirthdayExperience({
                 />
                 <div>
                   <strong>Ton Coffret Souvenirs</strong>
-                  <span>5 photos précieuses 📸</span>
+                  <span>11 photos animées 📸</span>
                 </div>
               </a>
 
@@ -237,8 +359,8 @@ export default function BirthdayExperience({
                   alt="Gâteau couture à trois étages"
                 />
                 <div>
-                  <strong>Le Gâteau Couture</strong>
-                  <span>Souffler les bougies 🎂</span>
+                  <strong>Le Gâteau des 23 Ans</strong>
+                  <span>Souffler les bougies 23 🎂</span>
                 </div>
               </a>
             </div>

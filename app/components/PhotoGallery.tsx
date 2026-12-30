@@ -1,31 +1,37 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GALLERY_PHOTOS, PhotoItem } from "../data/celebration";
+import { GALLERY_PHOTOS } from "../data/celebration";
 
-type FilterType = "all" | "groupe" | "portrait";
+const REEL_TRANSITIONS = [
+  "cc-zoom-in",
+  "cc-slide-left",
+  "cc-pan-up",
+  "cc-flash-glow",
+] as const;
 
 export default function PhotoGallery() {
-  const [filter, setFilter] = useState<FilterType>("all");
+  const [reelIndex, setReelIndex] = useState(0);
+  const [reelPlaying, setReelPlaying] = useState(true);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [slideshow, setSlideshow] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const touchStartX = useRef<number | null>(null);
   const pressedOutsideRef = useRef(false);
 
-  const visiblePhotos =
-    filter === "all"
-      ? GALLERY_PHOTOS
-      : GALLERY_PHOTOS.filter((p) => p.category === filter);
+  // Auto-advance the CapCut-style animated reel
+  useEffect(() => {
+    if (!reelPlaying || activeIndex !== null) return;
+    const timer = window.setInterval(() => {
+      setReelIndex((prev) => (prev + 1) % GALLERY_PHOTOS.length);
+    }, 3800);
+    return () => window.clearInterval(timer);
+  }, [reelPlaying, activeIndex]);
 
-  const openLightbox = (photo: PhotoItem) => {
-    const idx = GALLERY_PHOTOS.findIndex((p) => p.id === photo.id);
-    setSlideshow(false);
-    setActiveIndex(idx >= 0 ? idx : 0);
+  const openLightbox = (idx: number) => {
+    setActiveIndex(idx);
   };
 
   const closeLightbox = useCallback(() => {
-    setSlideshow(false);
     const dialog = dialogRef.current;
     if (dialog?.open) {
       dialog.close();
@@ -63,21 +69,12 @@ export default function PhotoGallery() {
     if (!dialog) return;
 
     const handleClose = () => {
-      setSlideshow(false);
       setActiveIndex(null);
     };
 
     dialog.addEventListener("close", handleClose);
     return () => dialog.removeEventListener("close", handleClose);
   }, []);
-
-  useEffect(() => {
-    if (!slideshow || activeIndex === null) return;
-    const timer = window.setInterval(() => {
-      showNext();
-    }, 3500);
-    return () => window.clearInterval(timer);
-  }, [slideshow, activeIndex, showNext]);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -106,57 +103,135 @@ export default function PhotoGallery() {
     );
   };
 
-  const currentPhoto =
+  const currentReelPhoto = GALLERY_PHOTOS[reelIndex];
+  const transitionClass =
+    REEL_TRANSITIONS[reelIndex % REEL_TRANSITIONS.length];
+  const currentLightboxPhoto =
     activeIndex !== null ? GALLERY_PHOTOS[activeIndex] : null;
 
   return (
     <section className="gallery-section section-pad" id="souvenirs">
       <div className="section-heading">
-        <span className="section-kicker">ALBUM SOUVENIRS &amp; PORTRAITS</span>
+        <span className="section-kicker">SOUVENIRS EN MOUVEMENT · 11 PHOTOS</span>
         <h2>
-          Nos petits <em>souvenirs</em>
+          Nos précieux <em>souvenirs</em>
         </h2>
         <p>
-          Deux photos de groupe pour chérir notre complicité et trois portraits
-          rayonnants pour célébrer ton charme et ta lumière, Aminatou.
+          Chaque instant capturé s&apos;anime comme un film de nos plus beaux
+          moments ensemble.
         </p>
+      </div>
 
-        <div className="gallery-filters" role="group" aria-label="Filtrer la galerie">
-          <button
-            type="button"
-            className={`filter-pill ${filter === "all" ? "is-active" : ""}`}
-            onClick={() => setFilter("all")}
+      {/* CapCut-style Animated Story / Reel Stage */}
+      <div className="capcut-reel-shell">
+        <div className="capcut-progress-row" aria-hidden="true">
+          {GALLERY_PHOTOS.map((photo, idx) => (
+            <span
+              key={photo.id}
+              className={`capcut-bar ${
+                idx < reelIndex
+                  ? "is-done"
+                  : idx === reelIndex
+                    ? reelPlaying
+                      ? "is-active"
+                      : "is-paused"
+                    : ""
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="capcut-stage">
+          <div
+            className="capcut-bg-blur"
+            style={{ backgroundImage: `url('${currentReelPhoto.src}')` }}
+            aria-hidden="true"
+          />
+
+          <div
+            key={`${currentReelPhoto.id}-${reelIndex}`}
+            className={`capcut-slide ${transitionClass}`}
           >
-            Tous (5)
-          </button>
-          <button
-            type="button"
-            className={`filter-pill ${filter === "groupe" ? "is-active" : ""}`}
-            onClick={() => setFilter("groupe")}
-          >
-            Souvenirs de groupe (2)
-          </button>
-          <button
-            type="button"
-            className={`filter-pill ${filter === "portrait" ? "is-active" : ""}`}
-            onClick={() => setFilter("portrait")}
-          >
-            Portraits d&apos;Aminatou (3)
-          </button>
+            <img
+              src={currentReelPhoto.src}
+              alt={currentReelPhoto.alt}
+              style={{ objectPosition: currentReelPhoto.objectPosition }}
+            />
+          </div>
+
+          <div className="capcut-overlay-ui">
+            <div className="capcut-top-pills">
+              <span className="capcut-live-pill">
+                ✨ Souvenir {reelIndex + 1} / {GALLERY_PHOTOS.length}
+              </span>
+              <div className="capcut-btn-group">
+                <button
+                  type="button"
+                  className="capcut-ctrl-btn"
+                  onClick={() => setReelPlaying((p) => !p)}
+                >
+                  {reelPlaying ? "⏸ Pause" : "▶ Lecture"}
+                </button>
+                <button
+                  type="button"
+                  className="capcut-ctrl-btn"
+                  onClick={() => openLightbox(reelIndex)}
+                  aria-label="Agrandir la photo en plein écran"
+                >
+                  ⤢ Agrandir
+                </button>
+              </div>
+            </div>
+
+            <div className="capcut-bottom-caption">
+              <button
+                type="button"
+                className="capcut-arrow"
+                onClick={() =>
+                  setReelIndex(
+                    (prev) =>
+                      (prev + GALLERY_PHOTOS.length - 1) % GALLERY_PHOTOS.length
+                  )
+                }
+                aria-label="Souvenir précédent"
+              >
+                ‹
+              </button>
+
+              <div className="capcut-caption-text">
+                <h3>{currentReelPhoto.caption}</h3>
+                <p>{currentReelPhoto.subtitle}</p>
+              </div>
+
+              <button
+                type="button"
+                className="capcut-arrow"
+                onClick={() =>
+                  setReelIndex((prev) => (prev + 1) % GALLERY_PHOTOS.length)
+                }
+                aria-label="Souvenir suivant"
+              >
+                ›
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="gallery-grid">
-        {visiblePhotos.map((photo, index) => (
+      {/* Unified Animated Thumbnail Strip / Grid of all 11 photos */}
+      <div className="gallery-grid gallery-unified-grid">
+        {GALLERY_PHOTOS.map((photo, index) => (
           <button
             type="button"
             key={photo.id}
-            className={`photo-card photo-card-${photo.category}`}
+            className={`photo-card ${reelIndex === index ? "is-reel-current" : ""}`}
             style={{ "--card-index": index } as React.CSSProperties}
-            onClick={() => openLightbox(photo)}
-            aria-label={`Agrandir la photo : ${photo.caption}`}
+            onClick={() => {
+              setReelIndex(index);
+              openLightbox(index);
+            }}
+            aria-label={`Agrandir : ${photo.caption}`}
           >
-            <span className="photo-tape" aria-hidden="true" />
             <div className="photo-frame">
               <img
                 src={photo.src}
@@ -171,7 +246,6 @@ export default function PhotoGallery() {
             </div>
             <div className="photo-meta">
               <span className="photo-caption">{photo.caption}</span>
-              <span className="photo-subtitle">{photo.subtitle}</span>
             </div>
           </button>
         ))}
@@ -203,31 +277,21 @@ export default function PhotoGallery() {
           touchStartX.current = null;
         }}
       >
-        {currentPhoto && activeIndex !== null && (
+        {currentLightboxPhoto && activeIndex !== null && (
           <div className="lightbox-inner">
             <header className="lightbox-header">
               <span className="lightbox-counter">
-                {currentPhoto.badge} · {activeIndex + 1} /{" "}
-                {GALLERY_PHOTOS.length}
+                Souvenir {activeIndex + 1} / {GALLERY_PHOTOS.length}
               </span>
-              <div className="lightbox-header-actions">
-                <button
-                  type="button"
-                  className="lightbox-slideshow-btn"
-                  onClick={() => setSlideshow((s) => !s)}
-                >
-                  {slideshow ? "⏸ Pause diaporama" : "▶ Diaporama"}
-                </button>
-                <button
-                  type="button"
-                  className="lightbox-close"
-                  onClick={closeLightbox}
-                  aria-label="Fermer la photo agrandie"
-                  autoFocus
-                >
-                  ×
-                </button>
-              </div>
+              <button
+                type="button"
+                className="lightbox-close"
+                onClick={closeLightbox}
+                aria-label="Fermer la photo agrandie"
+                autoFocus
+              >
+                ×
+              </button>
             </header>
 
             <div className="lightbox-stage">
@@ -241,10 +305,13 @@ export default function PhotoGallery() {
               </button>
 
               <figure className="lightbox-figure">
-                <img src={currentPhoto.src} alt={currentPhoto.alt} />
+                <img
+                  src={currentLightboxPhoto.src}
+                  alt={currentLightboxPhoto.alt}
+                />
                 <figcaption>
-                  <h1 id="lightbox-title">{currentPhoto.caption}</h1>
-                  <p>{currentPhoto.subtitle}</p>
+                  <h1 id="lightbox-title">{currentLightboxPhoto.caption}</h1>
+                  <p>{currentLightboxPhoto.subtitle}</p>
                 </figcaption>
               </figure>
 

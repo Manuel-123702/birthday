@@ -3,13 +3,80 @@
 import { useEffect, useRef, useState } from "react";
 import { triggerCelebrationBurst } from "./CelebrationEffects";
 
-const CANDLE_COUNT = 5;
+const DIGITS = ["2", "3"] as const;
+
+function playBirthdayAcclamation() {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    // 1. Realistic layered crowd applause (filtered noise bursts over 3.4s)
+    const bufferSize = Math.floor(ctx.sampleRate * 3.4);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      // Envelope: quick swell then natural crowd fade-out
+      const t = i / ctx.sampleRate;
+      const env =
+        t < 0.25 ? t / 0.25 : Math.max(0, 1 - (t - 0.25) / 3.15);
+      // Modulate density so it sounds like many distinct hands clapping
+      const flutter = 0.65 + 0.35 * Math.sin(t * 42) * Math.cos(t * 17);
+      output[i] = (Math.random() * 2 - 1) * env * flutter * 0.55;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.setValueAtTime(1450, now);
+    bandpass.Q.setValueAtTime(0.65, now);
+
+    const applauseGain = ctx.createGain();
+    applauseGain.gain.setValueAtTime(0.55, now);
+
+    noise.connect(bandpass);
+    bandpass.connect(applauseGain);
+    applauseGain.connect(ctx.destination);
+    noise.start(now);
+
+    // 2. Joyful celebratory chime / fanfare chord (C5 - E5 - G5 - C6)
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+      gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.09 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 1.4);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 1.45);
+    });
+
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 3800);
+  } catch {
+    // Ignore audio errors if blocked
+  }
+}
 
 export default function BirthdayCake() {
-  const [litCandles, setLitCandles] = useState<boolean[]>(() =>
-    Array(CANDLE_COUNT).fill(true)
-  );
+  const [litCandles, setLitCandles] = useState<[boolean, boolean]>([true, true]);
   const [micActive, setMicActive] = useState(false);
+  const [breathLevel, setBreathLevel] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
   const micCleanupRef = useRef<(() => void) | null>(null);
 
@@ -23,23 +90,24 @@ export default function BirthdayCake() {
   }, []);
 
   const celebrateWish = () => {
+    playBirthdayAcclamation();
     triggerCelebrationBurst({
-      originX: 0.35,
-      originY: 0.5,
+      originX: 0.3,
+      originY: 0.48,
       kind: "confetti",
-      count: 75,
+      count: 90,
     });
     triggerCelebrationBurst({
-      originX: 0.65,
-      originY: 0.45,
+      originX: 0.7,
+      originY: 0.44,
       kind: "fireworks",
-      count: 70,
+      count: 85,
     });
     triggerCelebrationBurst({
       originX: 0.5,
-      originY: 0.55,
+      originY: 0.52,
       kind: "petals",
-      count: 45,
+      count: 55,
     });
   };
 
@@ -47,18 +115,19 @@ export default function BirthdayCake() {
     micCleanupRef.current?.();
     micCleanupRef.current = null;
     setMicActive(false);
+    setBreathLevel(0);
   };
 
-  const blowCandle = (idx: number) => {
+  const blowCandle = (idx: 0 | 1) => {
     if (!litCandles[idx]) return;
-    const next = [...litCandles];
+    const next: [boolean, boolean] = [...litCandles] as [boolean, boolean];
     next[idx] = false;
     setLitCandles(next);
     triggerCelebrationBurst({
-      originX: 0.34 + idx * 0.08,
+      originX: idx === 0 ? 0.45 : 0.55,
       originY: 0.42,
       kind: "confetti",
-      count: 22,
+      count: 28,
     });
 
     if (next.every((v) => !v)) {
@@ -70,13 +139,13 @@ export default function BirthdayCake() {
   const blowAll = () => {
     if (allOut) return;
     stopMic();
-    setLitCandles(Array(CANDLE_COUNT).fill(false));
+    setLitCandles([false, false]);
     celebrateWish();
   };
 
   const relightAll = () => {
     setMicNote(null);
-    setLitCandles(Array(CANDLE_COUNT).fill(true));
+    setLitCandles([true, true]);
   };
 
   const startMicBlowDetection = async () => {
@@ -87,13 +156,20 @@ export default function BirthdayCake() {
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setMicNote(
-        "Le souffle par micro n'est pas disponible sur ce navigateur — touche simplement les bougies !"
+        "Le micro n'est pas disponible sur ce navigateur — touche les bougies 2 et 3 ou le bouton !"
       );
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Disable noiseSuppression so blowing wind sound is captured cleanly
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -102,14 +178,16 @@ export default function BirthdayCake() {
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.25;
       source.connect(analyser);
 
-      const data = new Uint8Array(analyser.frequencyBinCount);
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      const timeData = new Uint8Array(analyser.fftSize);
       let rafId = 0;
-      let loudFrames = 0;
+      let blowFrames = 0;
 
       setMicActive(true);
-      setMicNote("Souffle doucement vers ton micro pour éteindre les bougies !");
+      setMicNote("Souffle fort vers ton écran/micro pour éteindre le 23 !");
 
       const cleanup = () => {
         window.cancelAnimationFrame(rafId);
@@ -118,34 +196,48 @@ export default function BirthdayCake() {
       };
       micCleanupRef.current = cleanup;
 
-      const checkVolume = () => {
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i];
-        const avg = sum / data.length;
+      const checkBlow = () => {
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
 
-        if (avg > 42) {
-          loudFrames += 1;
-          if (loudFrames >= 5) {
+        // Low-frequency wind energy (bins 0..15)
+        let lowSum = 0;
+        for (let i = 0; i < 16; i++) lowSum += freqData[i];
+        const lowAvg = lowSum / 16;
+
+        // Peak amplitude in time domain
+        let maxDev = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const dev = Math.abs(timeData[i] - 128);
+          if (dev > maxDev) maxDev = dev;
+        }
+
+        const level = Math.min(100, Math.round(Math.max(lowAvg * 1.4, maxDev * 1.8)));
+        setBreathLevel(level);
+
+        if (lowAvg > 24 || maxDev > 20) {
+          blowFrames += 1;
+          if (blowFrames >= 4) {
             cleanup();
             micCleanupRef.current = null;
             setMicActive(false);
+            setBreathLevel(0);
             setMicNote(null);
-            setLitCandles(Array(CANDLE_COUNT).fill(false));
+            setLitCandles([false, false]);
             celebrateWish();
             return;
           }
         } else {
-          loudFrames = Math.max(0, loudFrames - 1);
+          blowFrames = Math.max(0, blowFrames - 1);
         }
 
-        rafId = window.requestAnimationFrame(checkVolume);
+        rafId = window.requestAnimationFrame(checkBlow);
       };
 
-      rafId = window.requestAnimationFrame(checkVolume);
+      rafId = window.requestAnimationFrame(checkBlow);
     } catch {
       setMicNote(
-        "Accès au micro refusé — touche les bougies ou le bouton ci-dessous !"
+        "Accès au micro refusé — touche les chiffres 2 et 3 ou le bouton ci-dessous !"
       );
       setMicActive(false);
     }
@@ -154,14 +246,14 @@ export default function BirthdayCake() {
   return (
     <section className="cake-section section-pad" id="gateau">
       <div className="section-heading">
-        <span className="section-kicker">UN VŒU SOUS LES ÉTOILES</span>
+        <span className="section-kicker">TES 23 ANS EN LUMIÈRE</span>
         <h2>
           Fais un <em>vœu, BESTA ! ✨</em>
         </h2>
         <p aria-live="polite">
           {allOut
-            ? "Que tous tes rêves deviennent réalité."
-            : `Ferme les yeux, fais un vœu précieux, puis touche chaque bougie (${remainingLit} allumée${remainingLit > 1 ? "s" : ""}) ou souffle-les toutes.`}
+            ? "Bravo ! Joyeux 23e anniversaire Aminatou — que tous tes rêves deviennent réalité."
+            : `Ferme les yeux, fais un vœu précieux, puis touche les bougies « 23 » (${remainingLit} allumée${remainingLit > 1 ? "s" : ""}) ou souffle sur l'écran !`}
         </p>
       </div>
 
@@ -174,36 +266,40 @@ export default function BirthdayCake() {
             loading="lazy"
           />
 
-          {/* Interactive animated candles placed on the top tier */}
+          {/* Interactive "23" numeral candles placed on top of the cake */}
           <div
-            className="real-cake-candles"
+            className="real-cake-candles numeral-candles"
             role="group"
-            aria-label="Bougies interactives sur le gâteau d'anniversaire"
+            aria-label="Bougies chiffre 23 interactives sur le gâteau d'anniversaire"
           >
-            {litCandles.map((isLit, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className={`candle ${isLit ? "is-lit" : "blown"}`}
-                onClick={() => blowCandle(idx)}
-                aria-label={
-                  isLit
-                    ? `Souffler la bougie ${idx + 1}`
-                    : `Bougie ${idx + 1} éteinte`
-                }
-                disabled={!isLit}
-              >
-                <span className="flame-wrap" aria-hidden="true">
-                  <span className="flame-outer" />
-                  <span className="flame-inner" />
-                  <span className="smoke" />
-                </span>
-                <span className="wick" aria-hidden="true" />
-              </button>
-            ))}
+            {DIGITS.map((digit, idx) => {
+              const isLit = litCandles[idx];
+              return (
+                <button
+                  key={digit}
+                  type="button"
+                  className={`numeral-candle ${isLit ? "is-lit" : "blown"}`}
+                  onClick={() => blowCandle(idx as 0 | 1)}
+                  aria-label={
+                    isLit
+                      ? `Souffler le chiffre ${digit}`
+                      : `Chiffre ${digit} éteint`
+                  }
+                  disabled={!isLit}
+                >
+                  <span className="flame-wrap" aria-hidden="true">
+                    <span className="flame-outer" />
+                    <span className="flame-inner" />
+                    <span className="smoke" />
+                  </span>
+                  <span className="wick" aria-hidden="true" />
+                  <span className="numeral-digit">{digit}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <span className="real-cake-badge">🎂 Édition Aminatou</span>
+          <span className="real-cake-badge">🎂 Joyeux 23 ans</span>
         </div>
       </div>
 
@@ -211,7 +307,7 @@ export default function BirthdayCake() {
         {!allOut ? (
           <>
             <button type="button" className="primary" onClick={blowAll}>
-              Souffler les bougies ✨
+              Souffler les bougies 23 ✨
             </button>
             <button
               type="button"
@@ -219,16 +315,27 @@ export default function BirthdayCake() {
               onClick={startMicBlowDetection}
             >
               {micActive
-                ? "🎤 Micro actif (souffle !)"
-                : "Souffler avec le micro 🎤"}
+                ? "🎤 Souffle vers l'écran !"
+                : "Souffler sur l'écran 🎤"}
             </button>
           </>
         ) : (
           <button type="button" className="secondary-light" onClick={relightAll}>
-            Rallumer les bougies 🕯️
+            Rallumer le 23 🕯️
           </button>
         )}
       </div>
+
+      {micActive && (
+        <div className="breath-meter-wrap" aria-hidden="true">
+          <div className="breath-meter-bar">
+            <div
+              className="breath-meter-fill"
+              style={{ width: `${breathLevel}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {micNote && (
         <p className="mic-note" role="status">
@@ -237,10 +344,11 @@ export default function BirthdayCake() {
       )}
 
       {allOut && (
-        <div className="wish-result" role="status">
+        <div className="wish-result acclamation-box" role="status">
           <span className="confetti-burst" aria-hidden="true">
-            🌸 ✨ 🎉 💖 🦋
+            👏 🎉 🥳 💖 🎆
           </span>
+          <h3>Joyeux 23e Anniversaire, Aminatou !</h3>
           <p>Que tous tes rêves deviennent réalité.</p>
         </div>
       )}
