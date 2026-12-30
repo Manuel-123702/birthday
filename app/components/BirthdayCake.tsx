@@ -78,6 +78,8 @@ export default function BirthdayCake() {
   const [micActive, setMicActive] = useState(false);
   const [breathLevel, setBreathLevel] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
+  const [secretWish, setSecretWish] = useState("");
+  const [wishSent, setWishSent] = useState(false);
   const micCleanupRef = useRef<(() => void) | null>(null);
 
   const remainingLit = litCandles.filter(Boolean).length;
@@ -145,6 +147,8 @@ export default function BirthdayCake() {
 
   const relightAll = () => {
     setMicNote(null);
+    setWishSent(false);
+    setSecretWish("");
     setLitCandles([true, true]);
   };
 
@@ -350,6 +354,51 @@ export default function BirthdayCake() {
           </span>
           <h3>Joyeux 23e Anniversaire, Aminatou !</h3>
           <p>Que tous tes rêves deviennent réalité.</p>
+
+          {!wishSent ? (
+            <form
+              className="secret-wish-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!secretWish.trim()) return;
+                setWishSent(true);
+                triggerCelebrationBurst({
+                  originX: 0.5,
+                  originY: 0.5,
+                  kind: "fireworks",
+                  count: 75,
+                });
+                triggerCelebrationBurst({
+                  originX: 0.5,
+                  originY: 0.5,
+                  kind: "hearts",
+                  count: 35,
+                });
+              }}
+            >
+              <label htmlFor="secret-wish-input">
+                Écris ton vœu secret pour 2027 ✨
+              </label>
+              <div className="secret-wish-row">
+                <input
+                  id="secret-wish-input"
+                  type="text"
+                  placeholder="Mon vœu le plus cher pour 2027…"
+                  value={secretWish}
+                  onChange={(e) => setSecretWish(e.target.value)}
+                  maxLength={140}
+                />
+                <button type="submit" className="primary">
+                  Envoyer 🌟
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="secret-wish-sent">
+              🌟 Ton vœu a été envoyé dans les étoiles, Aminatou (gardé rien que
+              pour toi) ✨
+            </p>
+          )}
         </div>
       )}
     </section>

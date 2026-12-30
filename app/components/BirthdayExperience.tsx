@@ -52,13 +52,41 @@ const MIDNIGHT_GIFTS = [
   },
 ] as const;
 
-const SURPRISE_BALLOONS = [
-  { left: "7%", delay: "0s", glyph: "🎈" },
-  { left: "22%", delay: "1.4s", glyph: "🎀" },
-  { left: "44%", delay: "0.8s", glyph: "🎈" },
-  { left: "68%", delay: "2.1s", glyph: "✨" },
-  { left: "86%", delay: "0.4s", glyph: "🎈" },
+const SURPRISE_FLOATERS = [
+  { id: "f1", left: "6%", top: "18%", delay: "0s", glyph: "🎁", msg: "Cadeau d'amitié BESTO & BESTA ! 🎁" },
+  { id: "f2", left: "86%", top: "16%", delay: "1.1s", glyph: "🎂", msg: "23 ans de bonheur & de lumière ! 🎂" },
+  { id: "f3", left: "14%", top: "62%", delay: "0.7s", glyph: "🎈", msg: "Que ta journée soit magique ! 🎈" },
+  { id: "f4", left: "78%", top: "58%", delay: "1.8s", glyph: "🎁", msg: "+1 Vœu de réussite pour 2027 ! ✨" },
+  { id: "f5", left: "48%", top: "12%", delay: "0.4s", glyph: "🎂", msg: "Souffle et fais un vœu, BESTA ! 🌟" },
+  { id: "f6", left: "90%", top: "74%", delay: "2.2s", glyph: "🎀", msg: "Toujours là pour toi, Aminatou 💖" },
 ] as const;
+
+function playPopSparkle() {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+    window.setTimeout(() => void ctx.close().catch(() => {}), 350);
+  } catch {
+    // Ignore audio errors
+  }
+}
 
 function computeCountdown(): CountdownState {
   const target = new Date(2026, 11, 31, 0, 0, 0).getTime();
@@ -82,6 +110,8 @@ export default function BirthdayExperience({
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
   const [previewSurprise, setPreviewSurprise] = useState(false);
   const [openedGifts, setOpenedGifts] = useState<string[]>([]);
+  const [poppedIds, setPoppedIds] = useState<string[]>([]);
+  const [popToast, setPopToast] = useState<string | null>(null);
   const [heroPortraitIdx, setHeroPortraitIdx] = useState(0);
   const musicRef = useRef<MusicPlayerHandle>(null);
   const arrivalFiredRef = useRef(false);
@@ -218,6 +248,16 @@ export default function BirthdayExperience({
           <section
             className={`hero ${surpriseActive ? "hero-midnight-surprise" : ""}`}
             id="accueil"
+            onClick={(e) => {
+              const target = e.target as HTMLElement;
+              if (target.closest("button, a, input")) return;
+              triggerCelebrationBurst({
+                originX: e.clientX / window.innerWidth,
+                originY: e.clientY / window.innerHeight,
+                kind: "petals",
+                count: 16,
+              });
+            }}
           >
             <div
               className="hero-portal-backdrop"
@@ -232,19 +272,62 @@ export default function BirthdayExperience({
               <span>⭐</span>
             </div>
 
-            {surpriseActive && (
-              <div className="surprise-balloons-layer" aria-hidden="true">
-                {SURPRISE_BALLOONS.map((b, i) => (
-                  <span
-                    key={i}
-                    className="surprise-balloon"
-                    style={{ left: b.left, animationDelay: b.delay }}
+            <div className="surprise-floaters-layer" aria-label="Cadeaux et gâteaux flottants à éclater">
+              {SURPRISE_FLOATERS.map((item) => {
+                const isPopped = poppedIds.includes(item.id);
+                if (isPopped) return null;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="surprise-floater-btn"
+                    style={{
+                      left: item.left,
+                      top: item.top,
+                      animationDelay: item.delay,
+                    }}
+                    aria-label={`Éclater : ${item.msg}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playPopSparkle();
+                      const ox = e.clientX / window.innerWidth;
+                      const oy = e.clientY / window.innerHeight;
+                      triggerCelebrationBurst({
+                        originX: ox,
+                        originY: oy,
+                        kind: "fireworks",
+                        count: 55,
+                      });
+                      triggerCelebrationBurst({
+                        originX: ox,
+                        originY: oy,
+                        kind: "confetti",
+                        count: 45,
+                      });
+                      const nextPopped = [...poppedIds, item.id];
+                      setPoppedIds(nextPopped);
+                      setPopToast(item.msg);
+
+                      if (nextPopped.length === 5 || nextPopped.length === SURPRISE_FLOATERS.length) {
+                        setPopToast("🎆 GRAND BOUQUET FINAL ! Bravo BESTA ! 🎉");
+                        [0.25, 0.5, 0.75].forEach((x, idx) => {
+                          window.setTimeout(() => {
+                            triggerCelebrationBurst({
+                              originX: x,
+                              originY: 0.35,
+                              kind: "fireworks",
+                              count: 95,
+                            });
+                          }, idx * 260);
+                        });
+                      }
+                    }}
                   >
-                    {b.glyph}
-                  </span>
-                ))}
-              </div>
-            )}
+                    <span>{item.glyph}</span>
+                  </button>
+                );
+              })}
+            </div>
 
             <div className="hero-grid">
               <div className="hero-copy">
@@ -326,6 +409,33 @@ export default function BirthdayExperience({
                         );
                       })}
                     </div>
+
+                    <div className="floater-score-bar">
+                      <span>
+                        🎁 Cadeaux &amp; gâteaux éclatés :{" "}
+                        <strong>
+                          {Math.min(poppedIds.length, 5)} / 5
+                        </strong>
+                      </span>
+                      {poppedIds.length > 0 && (
+                        <button
+                          type="button"
+                          className="floater-reset-btn"
+                          onClick={() => {
+                            setPoppedIds([]);
+                            setPopToast(null);
+                          }}
+                        >
+                          Faire réapparaître 🎈
+                        </button>
+                      )}
+                    </div>
+
+                    {popToast && (
+                      <p className="floater-toast" role="status">
+                        {popToast}
+                      </p>
+                    )}
 
                     <button
                       type="button"

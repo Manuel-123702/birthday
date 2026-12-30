@@ -80,6 +80,98 @@ export default function FinalCelebration({
     }, 450);
   };
 
+  const createSouvenirCard = async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+    grad.addColorStop(0, "#0d6e5d");
+    grad.addColorStop(0.55, "#15826f");
+    grad.addColorStop(1, "#a6436d");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Champagne gold inner frame
+    ctx.strokeStyle = "#fae5aa";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(48, 48, 984, 1254);
+    ctx.strokeStyle = "rgba(255, 216, 231, 0.5)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(68, 68, 944, 1214);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fae5aa";
+    ctx.font = "bold 28px Georgia, serif";
+    ctx.fillText("31 DÉCEMBRE 2026 · 23 ANS", 540, 165);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 76px Georgia, serif";
+    ctx.fillText("BESTO ♥ BESTA", 540, 310);
+
+    ctx.fillStyle = "#ffd8e7";
+    ctx.font = "italic 48px Georgia, serif";
+    ctx.fillText("Aminatou Cheou", 540, 410);
+
+    ctx.fillStyle = "#fae5aa";
+    ctx.font = "36px Georgia, serif";
+    ctx.fillText("✿  ✧  🎂  ✧  ✿", 540, 515);
+
+    // Centered dedication lines
+    ctx.fillStyle = "#fff6fa";
+    ctx.font = "italic 38px Georgia, serif";
+    const words = `« ${FINAL_DEDICATION} »`.split(" ");
+    let line = "";
+    let y = 660;
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 820) {
+        ctx.fillText(line, 540, y);
+        line = w;
+        y += 58;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, 540, y);
+
+    ctx.fillStyle = "#fae5aa";
+    ctx.font = "bold 26px Georgia, serif";
+    ctx.fillText("FAIT AVEC ♥ PAR TON BESTO", 540, 1185);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/png")
+    );
+    if (!blob) return;
+
+    const file = new File([blob], "BESTO_BESTA_23ans.png", {
+      type: "image/png",
+    });
+
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: "BESTO & BESTA — 23 ans d'Aminatou",
+          files: [file],
+        });
+        return;
+      } catch {
+        // Fallback to download
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "BESTO_BESTA_23ans.png";
+    a.click();
+    URL.revokeObjectURL(url);
+    setShareFeedback("Carte souvenir téléchargée ! 💌");
+    window.setTimeout(() => setShareFeedback(null), 3500);
+  };
+
   const handleShare = async () => {
     const data = {
       title: "BESTO & BESTA — Joyeux anniversaire Aminatou Cheou",
@@ -153,6 +245,13 @@ export default function FinalCelebration({
               onClick={launchFireworks}
             >
               Lancer un feu d&apos;artifice 🎆
+            </button>
+            <button
+              type="button"
+              className="secondary-dark"
+              onClick={createSouvenirCard}
+            >
+              Carte souvenir 💌
             </button>
             <button
               type="button"
