@@ -3997,3 +3997,139 @@ dialog:modal {
     top: max(2.55rem, calc(env(safe-area-inset-top) + 1.8rem));
   }
 }
+
+
+/* =========================================================
+   FLYING WISH LETTER TO THE SKY
+   ========================================================= */
+.sky-flight-stage {
+  position: relative;
+  margin-top: 1.25rem;
+  min-height: 11.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: visible;
+}
+
+.flying-letter-bundle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 12rem;
+  height: 7.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flying-letter-bundle {
+    animation: flyToSky 3.4s cubic-bezier(0.32, 0.04, 0.25, 1) forwards;
+  }
+}
+
+.flying-envelope-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.75rem 1.2rem;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #fffdf9, #ffe6f0);
+  border: 2px solid var(--gold);
+  box-shadow: 0 18px 40px rgba(184, 61, 107, 0.28);
+}
+
+.flying-envelope-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.flying-envelope-label {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--rose-deep);
+}
+
+.orbit-decor {
+  position: absolute;
+  font-size: 1.35rem;
+  z-index: 3;
+}
+
+.orbit-decor.d1 {
+  top: -0.4rem;
+  left: 0.4rem;
+}
+.orbit-decor.d2 {
+  top: -0.6rem;
+  right: 0.6rem;
+}
+.orbit-decor.d3 {
+  bottom: 0.2rem;
+  left: -0.3rem;
+}
+.orbit-decor.d4 {
+  bottom: 0.1rem;
+  right: -0.2rem;
+}
+.orbit-decor.d5 {
+  top: -1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-decor {
+    animation: twinkleFloat 1.4s ease-in-out infinite;
+  }
+}
+
+.sky-flight-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--emerald);
+}
+
+.sky-arrived-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  border: 1.5px solid rgba(15, 118, 101, 0.28);
+}
+
+.sky-arrived-box p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.sky-arrived-icons {
+  font-size: 1.45rem;
+  letter-spacing: 0.22em;
+}
+
+@keyframes flyToSky {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.75) rotate(-4deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06) rotate(2deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-95px) scale(0.96) rotate(-5deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-320px) scale(0.32) rotate(12deg);
+  }
+}

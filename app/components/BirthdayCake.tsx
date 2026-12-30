@@ -79,8 +79,9 @@ export default function BirthdayCake() {
   const [breathLevel, setBreathLevel] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
   const [secretWish, setSecretWish] = useState("");
-  const [wishSent, setWishSent] = useState(false);
+  const [wishStage, setWishStage] = useState<"idle" | "flying" | "sky">("idle");
   const micCleanupRef = useRef<(() => void) | null>(null);
+  const flightTimerRef = useRef<number | null>(null);
 
   const remainingLit = litCandles.filter(Boolean).length;
   const allOut = remainingLit === 0;
@@ -88,6 +89,9 @@ export default function BirthdayCake() {
   useEffect(() => {
     return () => {
       micCleanupRef.current?.();
+      if (flightTimerRef.current !== null) {
+        window.clearTimeout(flightTimerRef.current);
+      }
     };
   }, []);
 
@@ -147,8 +151,12 @@ export default function BirthdayCake() {
 
   const relightAll = () => {
     setMicNote(null);
-    setWishSent(false);
+    setWishStage("idle");
     setSecretWish("");
+    if (flightTimerRef.current !== null) {
+      window.clearTimeout(flightTimerRef.current);
+      flightTimerRef.current = null;
+    }
     setLitCandles([true, true]);
   };
 
@@ -355,25 +363,41 @@ export default function BirthdayCake() {
           <h3>Joyeux 23e Anniversaire, Aminatou !</h3>
           <p>Que tous tes rêves deviennent réalité.</p>
 
-          {!wishSent ? (
+          {wishStage === "idle" && (
             <form
               className="secret-wish-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!secretWish.trim()) return;
-                setWishSent(true);
+                setWishStage("flying");
                 triggerCelebrationBurst({
                   originX: 0.5,
-                  originY: 0.5,
+                  originY: 0.55,
                   kind: "fireworks",
-                  count: 75,
+                  count: 85,
                 });
                 triggerCelebrationBurst({
                   originX: 0.5,
                   originY: 0.5,
                   kind: "hearts",
-                  count: 35,
+                  count: 45,
                 });
+                triggerCelebrationBurst({
+                  originX: 0.5,
+                  originY: 0.5,
+                  kind: "petals",
+                  count: 40,
+                });
+
+                flightTimerRef.current = window.setTimeout(() => {
+                  setWishStage("sky");
+                  triggerCelebrationBurst({
+                    originX: 0.5,
+                    originY: 0.2,
+                    kind: "fireworks",
+                    count: 65,
+                  });
+                }, 3400);
               }}
             >
               <label htmlFor="secret-wish-input">
@@ -393,11 +417,38 @@ export default function BirthdayCake() {
                 </button>
               </div>
             </form>
-          ) : (
-            <p className="secret-wish-sent">
-              🌟 Ton vœu a été envoyé dans les étoiles, Aminatou (gardé rien que
-              pour toi) ✨
-            </p>
+          )}
+
+          {wishStage === "flying" && (
+            <div className="sky-flight-stage" aria-live="polite">
+              <div className="flying-letter-bundle">
+                <span className="orbit-decor d1" aria-hidden="true">✨</span>
+                <span className="orbit-decor d2" aria-hidden="true">🌟</span>
+                <span className="orbit-decor d3" aria-hidden="true">💖</span>
+                <span className="orbit-decor d4" aria-hidden="true">🌸</span>
+                <span className="orbit-decor d5" aria-hidden="true">🦋</span>
+                <div className="flying-envelope-card">
+                  <span className="flying-envelope-icon" aria-hidden="true">💌</span>
+                  <span className="flying-envelope-label">Vœu d&apos;Aminatou ✨</span>
+                </div>
+              </div>
+              <p className="sky-flight-status">
+                Envol de ta lettre vers les étoiles… 🌌
+              </p>
+            </div>
+          )}
+
+          {wishStage === "sky" && (
+            <div className="secret-wish-sent sky-arrived-box">
+              <span className="sky-arrived-icons" aria-hidden="true">
+                🌌 ✨ 💌 🌟 💖
+              </span>
+              <p>
+                Ta lettre s&apos;est envolée dans le ciel ! Elle porte ton vœu
+                vers les étoiles pour que 2027 réalise tes plus beaux rêves,
+                Aminatou.
+              </p>
+            </div>
           )}
         </div>
       )}
