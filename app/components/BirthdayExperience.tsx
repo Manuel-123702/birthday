@@ -28,6 +28,38 @@ interface BirthdayExperienceProps {
   hasLocalVoice: boolean;
 }
 
+const MIDNIGHT_GIFTS = [
+  {
+    id: "voeu",
+    title: "Le Vœu d'Or",
+    icon: "🎁",
+    message:
+      "Que tes 23 ans brillent de réussite, de santé et d'une paix infinie ! ✨",
+  },
+  {
+    id: "promesse",
+    title: "Promesse BESTO & BESTA",
+    icon: "🎀",
+    message:
+      "Une amitié sincère, loyale et précieuse qui traverse les années avec le sourire 💖",
+  },
+  {
+    id: "toast",
+    title: "Le Toast de Minuit",
+    icon: "🥂",
+    message:
+      "À ta nouvelle année 2027 et à tous tes plus beaux rêves qui se réalisent ! 🌟",
+  },
+] as const;
+
+const SURPRISE_BALLOONS = [
+  { left: "7%", delay: "0s", glyph: "🎈" },
+  { left: "22%", delay: "1.4s", glyph: "🎀" },
+  { left: "44%", delay: "0.8s", glyph: "🎈" },
+  { left: "68%", delay: "2.1s", glyph: "✨" },
+  { left: "86%", delay: "0.4s", glyph: "🎈" },
+] as const;
+
 function computeCountdown(): CountdownState {
   const target = new Date(2026, 11, 31, 0, 0, 0).getTime();
   const now = Date.now();
@@ -49,6 +81,7 @@ export default function BirthdayExperience({
   const [introKey, setIntroKey] = useState(0);
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
   const [previewSurprise, setPreviewSurprise] = useState(false);
+  const [openedGifts, setOpenedGifts] = useState<string[]>([]);
   const [heroPortraitIdx, setHeroPortraitIdx] = useState(0);
   const musicRef = useRef<MusicPlayerHandle>(null);
   const arrivalFiredRef = useRef(false);
@@ -199,6 +232,20 @@ export default function BirthdayExperience({
               <span>⭐</span>
             </div>
 
+            {surpriseActive && (
+              <div className="surprise-balloons-layer" aria-hidden="true">
+                {SURPRISE_BALLOONS.map((b, i) => (
+                  <span
+                    key={i}
+                    className="surprise-balloon"
+                    style={{ left: b.left, animationDelay: b.delay }}
+                  >
+                    {b.glyph}
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div className="hero-grid">
               <div className="hero-copy">
                 <p className="eyebrow">
@@ -241,21 +288,66 @@ export default function BirthdayExperience({
                     <span className="midnight-badge">
                       🎉 SURPRISE DU 31 DÉCEMBRE DÉBLOQUÉE · 23 ANS 🎂
                     </span>
+
+                    <div className="midnight-gifts-grid" role="group" aria-label="Trois surprises secrètes de minuit">
+                      {MIDNIGHT_GIFTS.map((gift) => {
+                        const isOpened = openedGifts.includes(gift.id);
+                        return (
+                          <button
+                            key={gift.id}
+                            type="button"
+                            className={`midnight-gift-card ${isOpened ? "is-opened" : ""}`}
+                            onClick={() => {
+                              if (!isOpened) {
+                                setOpenedGifts((prev) => [...prev, gift.id]);
+                                triggerCelebrationBurst({
+                                  originX: 0.4,
+                                  originY: 0.45,
+                                  kind: "confetti",
+                                  count: 45,
+                                });
+                                triggerCelebrationBurst({
+                                  originX: 0.6,
+                                  originY: 0.45,
+                                  kind: "hearts",
+                                  count: 22,
+                                });
+                              }
+                            }}
+                          >
+                            <span className="midnight-gift-icon" aria-hidden="true">
+                              {isOpened ? "✨" : gift.icon}
+                            </span>
+                            <strong>{gift.title}</strong>
+                            <span>
+                              {isOpened ? gift.message : "Touche pour ouvrir ✨"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <button
                       type="button"
                       className="secondary-hero"
                       onClick={() => {
                         triggerCelebrationBurst({
-                          originX: 0.3,
+                          originX: 0.25,
                           originY: 0.35,
                           kind: "fireworks",
-                          count: 90,
+                          count: 95,
                         });
                         triggerCelebrationBurst({
-                          originX: 0.7,
+                          originX: 0.75,
                           originY: 0.35,
                           kind: "confetti",
-                          count: 80,
+                          count: 85,
+                        });
+                        triggerCelebrationBurst({
+                          originX: 0.5,
+                          originY: 0.45,
+                          kind: "petals",
+                          count: 50,
                         });
                       }}
                     >
@@ -264,14 +356,8 @@ export default function BirthdayExperience({
                   </div>
                 )}
 
-                <div className="hero-actions">
-                  <a className="primary hero-btn" href="#souvenirs">
-                    Découvrir tes souvenirs ↓
-                  </a>
-                  <a className="secondary-hero hero-btn" href="#lettre">
-                    Écouter la lettre parlée 🎙️
-                  </a>
-                  {!countdown?.arrived && (
+                {!countdown?.arrived && (
+                  <div className="hero-actions">
                     <button
                       type="button"
                       className="ghost-dark hero-btn"
@@ -281,8 +367,8 @@ export default function BirthdayExperience({
                         ? "Revenir au compte à rebours"
                         : "Aperçu surprise de minuit 🎆"}
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="hero-portrait-card">
