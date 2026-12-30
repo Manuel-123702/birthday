@@ -225,13 +225,17 @@ export default function FriendshipLetter({
       setMusicDucking(false);
     };
 
-    // Chrome on Windows pauses speechSynthesis after ~15s without a periodic resume ping
-    keepAliveRef.current = window.setInterval(() => {
-      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
-        window.speechSynthesis.pause();
-        window.speechSynthesis.resume();
-      }
-    }, 8500);
+    // Chrome on Windows pauses speechSynthesis after ~15s without a periodic resume ping;
+    // skip on iOS Safari where pause/resume can interrupt playback
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (!isIOS) {
+      keepAliveRef.current = window.setInterval(() => {
+        if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 8500);
+    }
 
     window.speechSynthesis.speak(utterance);
   }, [hasLocalVoice, selectedVoiceURI, speechModel, clearKeepAlive]);
