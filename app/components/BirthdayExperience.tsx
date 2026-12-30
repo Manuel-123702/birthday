@@ -108,7 +108,6 @@ export default function BirthdayExperience({
   const [introDone, setIntroDone] = useState(false);
   const [introKey, setIntroKey] = useState(0);
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
-  const [previewSurprise, setPreviewSurprise] = useState(false);
   const [openedGifts, setOpenedGifts] = useState<string[]>([]);
   const [poppedIds, setPoppedIds] = useState<string[]>([]);
   const [popToast, setPopToast] = useState<string | null>(null);
@@ -116,7 +115,7 @@ export default function BirthdayExperience({
   const musicRef = useRef<MusicPlayerHandle>(null);
   const arrivalFiredRef = useRef(false);
 
-  const surpriseActive = Boolean(countdown?.arrived || previewSurprise);
+  const surpriseActive = Boolean(countdown?.arrived);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
@@ -193,16 +192,6 @@ export default function BirthdayExperience({
     setIntroKey((k) => k + 1);
     setIntroDone(false);
     window.scrollTo({ top: 0, behavior: "auto" });
-  };
-
-  const triggerPreviewExplosions = () => {
-    setPreviewSurprise((prev) => {
-      const next = !prev;
-      if (next) {
-        arrivalFiredRef.current = false;
-      }
-      return next;
-    });
   };
 
   const countdownCells = countdown
@@ -462,20 +451,6 @@ export default function BirthdayExperience({
                       }}
                     >
                       Encore des feux d&apos;artifice ! 🎆
-                    </button>
-                  </div>
-                )}
-
-                {!countdown?.arrived && (
-                  <div className="hero-actions">
-                    <button
-                      type="button"
-                      className="ghost-dark hero-btn"
-                      onClick={triggerPreviewExplosions}
-                    >
-                      {previewSurprise
-                        ? "Revenir au compte à rebours"
-                        : "Aperçu surprise de minuit 🎆"}
                     </button>
                   </div>
                 )}
